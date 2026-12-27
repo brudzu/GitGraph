@@ -38,14 +38,18 @@ class History {
     static string[] Lines(string s) {
         return s.Split(new char[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries);
     }
-    public static History Load(string dir,string branch,int limit) {
+    public static string Message(string root,string id) {
+        return Git(root,"show -s --no-notes --no-color --encoding=UTF-8 --format=%B "+id+" --");
+    }
+    public static History Load(string dir,string branch,int limit,bool dateOrder=false) {
         var h=new History();
         h.Root=Git(dir,"rev-parse --show-toplevel");
         h.Branches=Lines(Git(dir,"for-each-ref --sort=-committerdate --format=%(refname) refs/heads refs/remotes"));
         if(h.Branches.Length==0 && Git(dir,"rev-list --all --count")=="0") return h;
         if(branch!="" && branch!="HEAD" && !h.Branches.Contains(branch)) throw new Exception("Brak gałęzi "+branch);
         string refs=branch==""?"HEAD --branches --remotes":"\""+branch+"\"";
-        var lines=Lines(Git(dir,"log --no-color --no-notes --encoding=UTF-8 --topo-order --decorate=short --format=%H%x00%P%x00%D%x00%s%x00%an%x00%ai -n "+(limit+1)+" "+refs+" --"));
+        string order=dateOrder?"--date-order":"--topo-order";
+        var lines=Lines(Git(dir,"log --no-color --no-notes --encoding=UTF-8 "+order+" --decorate=short --format=%H%x00%P%x00%D%x00%s%x00%an%x00%ai -n "+(limit+1)+" "+refs+" --"));
         h.More=lines.Length>limit;
         var active=new List<string>();
         var children=new Dictionary<string,int>();
